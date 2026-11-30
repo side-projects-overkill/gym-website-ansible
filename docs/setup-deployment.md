@@ -1,5 +1,14 @@
 # Gym Website Ansible Deployment Setup
 
+> **Historical document.** This guide describes the original static-website
+> deployment setup and predates the Gym Tracker app. The live site is now
+> the Flask app (`app/`), deployed by `playbooks/deploy-app.yml` through the
+> GitHub Actions self-hosted runner (which is gym-server itself). For the
+> current deploy flow and local development, see the **Architecture** and
+> **Local Development** sections of [README.md](../README.md). The
+> static-site playbooks listed below still work but are no longer served
+> at `/`.
+
 ## Project Status
 - **Location**: `/Users/denair/gym-website-ansible/gym-website-ansible/`
 - **Target Host**: 192.168.1.11

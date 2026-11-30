@@ -18,10 +18,7 @@ The primary deployment target is now the **Gym Tracker app** (`app/`): a small F
 
 ## Architecture
 
-Three moving parts: the Flask app (`app/`), the Ansible playbooks that deploy
-and manage it (`playbooks/`), and the GitHub Actions pipeline that connects
-them (`.github/workflows/`). `website/` is the legacy static HTML site the
-app replaced.
+Three moving parts: the Flask app (`app/`), the Ansible playbooks that deploy and manage it (`playbooks/`), and the GitHub Actions pipeline that connects them (`.github/workflows/`). `website/` is the legacy static HTML site the app replaced.
 
 ### How a change reaches the server
 
@@ -31,7 +28,8 @@ push to main
   v
 tests job (GitHub-hosted runner)
   Python test suite + Ansible syntax check (.github/workflows/tests.yml,
-  mirrored in deploy.yml) - nothing broken reaches the server
+  runs on every push and PR; on push to main, deploy.yml re-runs the
+  Python suite before deploying) - nothing broken reaches the server
   |
   v
 deploy job (self-hosted runner)
@@ -43,8 +41,7 @@ gym-server
   dnf packages, gymapp user, code sync, systemd unit, Apache proxy config
 ```
 
-Ansible remains the deploy engine: CI only invokes `playbooks/deploy-app.yml`
-with `-c local` - exactly what you would run by hand over SSH.
+Ansible remains the deploy engine: CI only invokes `playbooks/deploy-app.yml` with `-c local` - exactly what you would run by hand over SSH.
 
 ### Runtime topology on gym-server
 
@@ -61,14 +58,9 @@ browser --> Apache (httpd, port 80)
             SQLite + per-user YAML in /opt/gymapp/data
 ```
 
-- The app runs as its own unprivileged `gymapp` system user - not `apache`,
-  not `root` (`ProtectSystem=full` in the unit; it can only write to the
-  data dir).
-- Everything the app persists lives under `/opt/gymapp/data`: the SQLite db,
-  per-user workout/food YAML, logins, and the session key. Deploys never
-  touch it - copy that one directory to move the app to another host.
-- Apache proxies every URL to the app; nothing is served from disk, so no
-  internal files can leak publicly.
+- The app runs as its own unprivileged `gymapp` system user - not `apache`, not `root` (`ProtectSystem=full` in the unit; it can only write to the data dir).
+- Everything the app persists lives under `/opt/gymapp/data`: the SQLite db, per-user workout/food YAML, logins, and the session key. Deploys never touch it - copy that one directory to move the app to another host.
+- Apache proxies every URL to the app; nothing is served from disk, so no internal files can leak publicly.
 
 ## Project Structure
 
@@ -99,7 +91,7 @@ gym-website-ansible/
 ├── website/                     # Static HTML fallback (used by the older playbooks)
 │   ├── index.html              # Main site content (workout guide)
 │   ├── gym-tracker.html        # Alternate SPA (workout tracker)
-│   ├── readme.html             # HTML docs served at /readme.html
+│   ├── readme.html             # HTML docs (legacy; no longer served - the app proxies every URL)
 │   └── test-index.html         # Unused draft/alternate copy of index.html
 ├── scripts/
 │   ├── manage.sh                    # Primary CLI for day-to-day operations
@@ -237,7 +229,7 @@ ansible-playbook playbooks/deploy-quick.yml
 - An **admin panel** (`/admin`) to edit that YAML, protected by a login.
 - A **body-metric tracker** (weight, height, body fat, or any custom metric you define) backed by SQLite, with history, a trend chart, and CSV export.
 
-It runs behind the existing Apache server via `mod_proxy` (gunicorn on `127.0.0.1:8099`); Apache proxies the whole site to the app except `/readme.html`. No new ports need to be opened.
+It runs behind the existing Apache server via `mod_proxy` (gunicorn on `127.0.0.1:8099`); Apache proxies every URL to the app - nothing is served from disk. No new ports need to be opened.
 
 - `/` - landing page for visitors; logged-in members go straight to **Today** (`/dashboard`). The old static guide is merged into Today (`/guide` redirects there): golden rules come from `site.rules` in the workout YAML, and logging an exercise starts an automatic rest timer based on its `rest` value.
 - **Sync from watch** (`/import`, also in the ⚙️ menu) - upload an Apple Health `export.zip`, a Google Takeout zip (Fitbit and/or Google Fit), or `.gpx`/`.tcx` files. You get a preview, then confirm. Walks, strength workouts (as gym check-ins) and weight are added; days you already logged are never changed. The upload is parsed as a stream and discarded, and only a small single-use summary is kept until you confirm.
@@ -377,13 +369,11 @@ all:
 
 ## Local Development
 
-You can run the whole app on your machine - no server, no network access,
-and no real credentials needed.
+You can run the whole app on your machine - no server, no network access, and no real credentials needed.
 
 ### Prerequisites
 
-- Python 3.12+ (on the server the same stack comes from Fedora dnf packages;
-  locally you use PyPI)
+- Python 3.12+ (on the server the same stack comes from Fedora dnf packages; locally you use PyPI)
 
 ### Run the app locally
 
@@ -394,18 +384,18 @@ pip install -r app/requirements.txt -r app/requirements-dev.txt
 python app/wsgi.py          # Flask dev server on http://127.0.0.1:5000
 ```
 
-Data (SQLite db, workout YAML, logins) is created on first run under
-`app/data/`. Point it somewhere else with `GYMAPP_DATA_DIR`:
+Data (SQLite db, workout YAML, logins) is created on first run under `app/data/`. Point it somewhere else with `GYMAPP_DATA_DIR`:
 
 ```bash
 GYMAPP_DATA_DIR=/tmp/gymapp-dev python app/wsgi.py
 ```
 
-To sign in locally, create an account directly (bypasses the Telegram
-registration flow):
+To sign in locally, create an account directly (bypasses the Telegram registration flow). Run it with the same `GYMAPP_DATA_DIR` as the server (or pass `--data-dir`), otherwise the account is created in a different data dir than the one the server reads, and sign-in fails with no obvious cause:
 
 ```bash
-python app/manage.py create-user --username admin --password 'devpass123'
+read -rsp 'Choose a dev password: ' DEV_PASSWORD; echo
+GYMAPP_DATA_DIR=/tmp/gymapp-dev python app/manage.py create-user \
+  --username admin --password "$DEV_PASSWORD"
 ```
 
 ### Configuration (environment variables)
@@ -424,8 +414,7 @@ python app/manage.py create-user --username admin --password 'devpass123'
 ./scripts/run-python-tests.sh   # or: make test
 ```
 
-The suite needs no server and no real credentials - tests run against
-temporary data dirs (see `app/tests/conftest.py`).
+The suite needs no server and no real credentials - tests run against temporary data dirs (see `app/tests/conftest.py`).
 
 ## Testing
 
@@ -575,7 +564,7 @@ ansible-playbook playbooks/rollback.yml
 
 - **Test your setup**: Run `./scripts/run-tests.sh`
 - **Check logs**: Look in `/var/log/httpd/` on the server
-- **Documentation**: Visit http://192.168.1.11/readme.html
+- **Documentation**: See `README.md` and `docs/` in this repository
 - **Emergency**: Use `ansible-playbook playbooks/rollback.yml`
 
 ## License
