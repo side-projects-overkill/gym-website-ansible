@@ -336,6 +336,16 @@ Run tests to make sure everything works:
 ansible-playbook playbooks/tests/test-playbooks.yml
 ```
 
+### Continuous Integration
+
+`.github/workflows/tests.yml` runs the test suite on GitHub-hosted runners for
+every PR and push to `main`; `deploy.yml` then runs the Ansible deploy on the
+self-hosted runner (gym-server) when tests pass. Merges to `main` are also
+supposed to wait for the fullsend review check (`dispatch / Review`) - until
+that check is configured as required in branch protection the rule is
+advisory. See `docs/BRANCH_PROTECTION.md` for the current verified state and
+how to verify it without admin access.
+
 ## Troubleshooting
 
 ### Can't Connect to Server
