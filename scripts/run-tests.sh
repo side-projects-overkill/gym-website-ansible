@@ -203,7 +203,7 @@ main() {
         echo ""
         print_info "System Status: All playbooks and functionality working correctly"
         print_info "Website: http://192.168.1.11/"
-        print_info "Documentation: http://192.168.1.11/readme.html"
+        print_info "Documentation: README.md and docs/ in this repository"
         echo ""
         return 0
     else

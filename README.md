@@ -58,8 +58,8 @@ browser --> Apache (httpd, port 80)
             SQLite + per-user YAML in /opt/gymapp/data
 ```
 
-- The app runs as its own unprivileged `gymapp` system user - not `apache`, not `root` (`ProtectSystem=full` in the unit; it can only write to the data dir).
-- Everything the app persists lives under `/opt/gymapp/data`: the SQLite db, per-user workout/food YAML, logins, and the session key. Deploys never touch it - copy that one directory to move the app to another host.
+- The app runs as its own unprivileged `gymapp` system user (nologin shell) - not `apache`, not `root`. `ProtectSystem=full` in the unit mounts system directories (`/usr`, `/etc`) read-only and `ReadWritePaths=` grants the data dir; it is not a full sandbox - the service can still write its own code directory and `/tmp`.
+- Everything the app persists lives under `/opt/gymapp/data`: the SQLite db, per-user workout/food YAML, logins, and the session key. The code sync never touches it - deploys only run idempotent migrations and ownership fixes against the data dir. Copy that one directory to move the app to another host.
 - Apache proxies every URL to the app; nothing is served from disk, so no internal files can leak publicly.
 
 ## Project Structure
