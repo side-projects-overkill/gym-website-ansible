@@ -145,6 +145,55 @@ def test_probe_runs_make_with_a_deterministic_locale(monkeypatch):
     assert env.get("LANGUAGE") == "", "probe must clear LANGUAGE"
 
 
+def test_probe_invokes_make_on_a_recipe_that_spawns_a_shell(monkeypatch):
+    """The probe must exec `make -f <probe.mk> probe`, not `make --version`.
+
+    The sandbox detection hinges on make actually executing a recipe
+    line (which spawns /bin/sh): `make --version` succeeds even where
+    exec of the recipe shell is blocked, so a probe degraded to it (or
+    one that drops the `-f <probe.mk> probe` arguments) would report
+    success in agent sandboxes while the guarded recipe tests still
+    fail — silently re-opening the issue #9 failure mode. Pin the
+    invocation vector and the recipe content it executes.
+    """
+    _assume_not_on_ci(monkeypatch)
+    captured = {}
+
+    def fake_run(cmd, **kwargs):
+        captured["cmd"] = cmd
+        # The probe makefile still exists inside its TemporaryDirectory
+        # while the subprocess would run; read it now to pin the recipe.
+        # A degraded probe (e.g. `make --version`) may pass no makefile
+        # path at all — leave "makefile" unset and let the assertions
+        # below report the bad command vector.
+        if len(cmd) > 2:
+            with open(cmd[2]) as fh:
+                captured["makefile"] = fh.read()
+        return subprocess.CompletedProcess(args=cmd, returncode=0)
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    _load_test_makefile()
+
+    cmd = captured.get("cmd")
+    assert cmd, "probe never invoked make during module load"
+    assert cmd[:2] == ["make", "-f"], (
+        f"probe must exec `make -f <probe.mk> <target>`, got {cmd!r}"
+    )
+    assert cmd[3:] == ["probe"], (
+        f"probe must run the probe target on its own makefile, got {cmd!r}"
+    )
+    recipes = [
+        line.strip()
+        for line in captured["makefile"].splitlines()
+        if line.startswith("\t") and line.strip()
+    ]
+    assert recipes, (
+        "probe makefile must contain a tab-prefixed recipe line; only a "
+        "recipe line is executed through a shell, so without it the probe "
+        "cannot detect the blocked-exec condition"
+    )
+
+
 def test_skip_reason_carries_probe_exit_code_and_full_output(monkeypatch):
     """The skip reason must include the probe exit code and full output.
 
