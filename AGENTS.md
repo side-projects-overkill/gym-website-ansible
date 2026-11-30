@@ -40,8 +40,9 @@ deploys straight to the live gym-server. Do not merge while the review run is
 queued, in progress, or has failed. Until the required status check
 `dispatch / Review` is configured in branch protection for `main`, this rule
 is advisory only - verify the review run has a verdict before merging.
-The gate's verified state (as of 2026-11-30: not configured) and how to
-check it without admin access are recorded in `docs/BRANCH_PROTECTION.md`.
+
+The gate's current verified state and how to check it without admin access
+are recorded in `docs/BRANCH_PROTECTION.md`.
 
 ## 2. Security check before done
 

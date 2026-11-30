@@ -18,7 +18,14 @@ Evidence, gathered without admin access (methods below):
   `BLOCKED` when a required check is pending or failing, so the review check
   cannot be required.
 - `gh api repos/side-projects-overkill/gym-website-ansible/rulesets` returns
-  `[]` - no ruleset-based enforcement exists.
+  `[]` - no repository-level ruleset enforcement exists. Organization-level
+  rulesets applied to the repo are not reliably included in this listing for
+  a non-admin token, so this alone does not fully exclude ruleset-based
+  enforcement.
+- `gh api repos/side-projects-overkill/gym-website-ansible/rules/branches/main`
+  returns `[]` - no rules of any kind (including required-status-check
+  rules) apply to `main`, regardless of whether they originate from a
+  repository or organization ruleset.
 - The classic branch-protection API (`gh api repos/.../branches/main/protection`)
   returns 403 for the automation token, so ruleset absence alone cannot rule
   out classic required checks - the `mergeStateStatus` evidence is what
@@ -29,7 +36,18 @@ track this gap.
 
 ## How to verify the gate without admin access
 
-1. Find an open PR whose `dispatch / Review` run is queued or in progress
+1. Branch rules (readable without admin) - returns every rule applying to
+   `main` regardless of source, so this is the strongest non-admin check:
+
+   ```bash
+   gh api repos/side-projects-overkill/gym-website-ansible/rules/branches/main
+   ```
+
+   Look for a required-status-check rule containing `dispatch / Review`.
+   An empty list (`[]`) means no ruleset-based enforcement of any kind
+   applies to the branch.
+
+2. Find an open PR whose `dispatch / Review` run is queued or in progress
    (any fullsend-dispatched PR mid-review qualifies), then:
 
    ```bash
@@ -40,16 +58,21 @@ track this gap.
      incomplete check is `dispatch / Review`, the gate is configured.
    - `UNSTABLE` or `MERGEABLE` while the review run is pending → the
      review check is NOT required.
+   - `UNKNOWN` (either field) → GitHub is still recomputing mergeability,
+     which happens transiently after a push or base-branch change. Wait a
+     few seconds and re-poll until the computation finishes.
 
-2. Rulesets (readable without admin):
+3. Repository rulesets (readable without admin):
 
    ```bash
    gh api repos/side-projects-overkill/gym-website-ansible/rulesets
    ```
 
-   An empty list rules out ruleset-based enforcement.
+   An empty list rules out repository-level ruleset enforcement.
+   Organization-level rulesets are not reliably included here for a
+   non-admin token - use step 1 for that.
 
-3. With admin access, the authoritative check:
+4. With admin access, the authoritative check:
 
    ```bash
    gh api repos/side-projects-overkill/gym-website-ansible/branches/main/protection
