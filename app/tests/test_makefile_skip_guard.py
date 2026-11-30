@@ -182,15 +182,20 @@ def test_probe_invokes_make_on_a_recipe_that_spawns_a_shell(monkeypatch):
     assert cmd[3:] == ["probe"], (
         f"probe must run the probe target on its own makefile, got {cmd!r}"
     )
-    recipes = [
-        line.strip()
-        for line in captured["makefile"].splitlines()
-        if line.startswith("\t") and line.strip()
-    ]
-    assert recipes, (
-        "probe makefile must contain a tab-prefixed recipe line; only a "
-        "recipe line is executed through a shell, so without it the probe "
-        "cannot detect the blocked-exec condition"
+    # Pin the recipe to the invoked target itself: the tab-prefixed
+    # recipe must belong to `probe:`. Two degradations of exactly the
+    # class this test exists to pin would otherwise still pass: an
+    # unrelated rule carrying the tab line while `probe:` stays empty
+    # (make runs no recipe at all), and a `$(MAKE) ...` recipe, which
+    # make's fast path execs directly without spawning a shell. Either
+    # would let the probe report success in agent sandboxes while the
+    # guarded recipe tests still fail (the issue #9 failure mode).
+    makefile = captured.get("makefile") or ""
+    assert "probe:\n\t@true" in makefile, (
+        "probe makefile must run a shell-spawning recipe (`@true`) on the "
+        "`probe:` target itself; a tab line under an unrelated rule or a "
+        f"`$(MAKE)` fast-path recipe cannot detect the blocked-exec "
+        f"condition, got {makefile!r}"
     )
 
 
