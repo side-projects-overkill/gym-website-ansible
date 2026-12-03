@@ -1,5 +1,7 @@
 # Gym Website Ansible Deployment - Current Status
 
+> **Historical document.** This status snapshot describes the original static-website deployment setup and predates the Gym Tracker app - the live site is now the Flask app (`app/`) at 192.168.1.11, deployed by `playbooks/deploy-app.yml` through the GitHub Actions self-hosted runner. For the current deploy flow and architecture, see the **Architecture** section of [README.md](../README.md).
+
 ## 📊 Current State
 
 **✅ COMPLETED:**
