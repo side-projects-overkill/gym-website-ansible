@@ -441,8 +441,10 @@ complete with an approving verdict - check completion alone is not approval.
 Do not merge a PR that carries the `requires-manual-review` label until the
 review findings are resolved (a re-review approves / clears the label) or
 an approving human review is recorded on the PR (a GitHub review approval
-from a human maintainer, not the automation bot). Until that check is
-configured as required in branch protection these rules are advisory. See
+from a human maintainer, not the automation bot). Until branch protection
+for `main` requires both that check and review approvals, these rules are
+advisory - and the verdict and label conditions stay advisory even then,
+since a required check cannot distinguish verdicts or labels. See
 `docs/BRANCH_PROTECTION.md` for the current verified state and how to verify
 it without admin access.
 

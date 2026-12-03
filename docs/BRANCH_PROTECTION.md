@@ -93,7 +93,9 @@ has completed and produced a verdict - a run that is queued, in progress,
 failed, skipped, or never dispatched has not. GitHub counts a skipped check
 run as satisfying a required status check, so this gap persists even once
 the check is configured as required; the verdict, not the check state, is
-what gates the merge.
+what gates the merge. An approving verdict is an explicit approve /
+ready-to-merge verdict from the fullsend review agent's review - a comment
+or request-changes verdict, or a review with no verdict, is not approval.
 
 Therefore, mirroring AGENTS.md's CI Contract: do not merge a PR to
 `main` while it carries the `requires-manual-review` label. First either
@@ -111,12 +113,17 @@ from a PR (the automation token has no admin access):
    `side-projects-overkill/gym-website-ansible`.
 2. For `main`, add **required status checks** covering the Tests checks and
    `dispatch / Review` (the exact check name to search for in the picker).
-3. Also require review approvals on `main` and dismiss bot/stale approvals,
-   so the gate cannot be satisfied by the automation bot account itself -
-   a required check alone cannot distinguish verdicts or approvers.
-4. Once configured: remove the "advisory only" hedge from AGENTS.md's CI
-   Contract paragraph, note the enforced state in README's CI section, and
-   update this page's "Verified state" above.
+3. Also require review approvals on `main` and dismiss stale pull request
+   approvals when new commits are pushed (both are branch-protection
+   settings). Bot approvals have no setting that auto-dismisses or excludes
+   them from counting toward required reviews - they must be dismissed
+   manually, or excluded via automation the repo would need to add, so the
+   gate cannot be satisfied by the automation bot account itself.
+4. Once steps 2 and 3 are both done: remove the branch-protection clause of
+   the "advisory only" hedge from AGENTS.md's CI Contract paragraph (the
+   verdict and label conditions stay advisory even then - see "Check success
+   is not approval" above), note the enforced state in README's CI section,
+   and update this page's "Verified state" above.
 
 Ongoing validation (from issue #6): over the next 5 PRs merged to `main`,
 none merges while its `dispatch / Review` run is queued or in progress.
