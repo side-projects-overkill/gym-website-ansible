@@ -37,9 +37,14 @@ Merges to `main` also wait for the fullsend review check (`dispatch / Review`
 from `.github/workflows/fullsend.yaml`) to complete successfully - the review
 gate is the same class of protection as the tests gate, and every merge
 deploys straight to the live gym-server. Do not merge while the review run is
-queued, in progress, or has failed. Until the required status check
+queued, in progress, or has failed. Check completion alone is not approval:
+the verdict matters. Do not merge while the PR carries the
+`requires-manual-review` label - first resolve the review findings or record
+an approving human review (a GitHub review approval, not just a passing
+check). Until the required status check
 `dispatch / Review` is configured in branch protection for `main`, this rule
-is advisory only - verify the review run has a verdict before merging.
+is advisory only - verify the review run has a verdict and the verdict is an
+approval before merging.
 
 The gate's current verified state and how to check it without admin access
 are recorded in `docs/BRANCH_PROTECTION.md`.

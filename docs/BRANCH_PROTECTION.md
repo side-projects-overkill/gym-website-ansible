@@ -80,6 +80,21 @@ track this gap.
 
    Look for `dispatch / Review` under `required_status_checks`.
 
+## Check success is not approval
+
+A green `dispatch / Review` check only means the review completed - it does
+not mean the review approved the PR. The fullsend review agent leaves
+comment verdicts and applies the `requires-manual-review` label when a human
+must look at the change (e.g. protected-path files like `AGENTS.md`). A
+completed check passes even on a comment verdict, so a required check alone
+cannot enforce approval.
+
+Therefore, mirrored from AGENTS.md's CI Contract: do not merge a PR to
+`main` while it carries the `requires-manual-review` label. First either
+resolve the review findings (and get a re-review that approves / clears the
+label) or record an approving human review on the PR (a GitHub review
+approval, not just the passing check).
+
 ## Outstanding maintainer step
 
 Configuring the required check is a repo-settings change that cannot be made
@@ -95,3 +110,8 @@ from a PR (the automation token has no admin access):
 
 Ongoing validation (from issue #6): over the next 5 PRs merged to `main`,
 none merges while its `dispatch / Review` run is queued or in progress.
+
+Ongoing validation (from issue #19): over the next 3 agent-authored PRs that
+carry `requires-manual-review` at review time, none merges until the label
+is cleared (findings resolved / re-review approves) or a human approval
+review is recorded on the PR.
