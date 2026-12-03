@@ -30,7 +30,7 @@ help: ## Show this help
 check: test ansible-check ## Full pre-flight: local tests + playbook syntax + server ping
 	@$(ANSIBLE) $(SERVER) -m ping
 
-test: ## Run the local Python test suite (90 tests, no server needed)
+test: ## Run the local Python test suite (no server needed)
 	@./scripts/run-python-tests.sh
 
 ansible-check: ## Syntax-check all playbooks (no server needed)

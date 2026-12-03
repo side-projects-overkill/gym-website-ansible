@@ -12,6 +12,7 @@ entirely (a probe failure there fails the tests loudly), and a genuine
 Makefile error always stays fail-closed.
 """
 import os
+import re
 import subprocess
 import tempfile
 
@@ -113,6 +114,22 @@ def test_make_deploy_app_invokes_the_playbook():
 def test_make_backup_and_rollback_invoke_playbooks():
     assert "playbooks/backup.yml" in _make("-n", "backup").stdout
     assert "playbooks/rollback.yml" in _make("-n", "rollback").stdout
+
+
+@_requires_make_recipes
+def test_make_help_test_target_has_no_hardcoded_count():
+    r = _make("help")
+    assert r.returncode == 0, r.stderr
+    # `make help` colorizes the target name, so match on the
+    # description text rather than the start of the line.
+    line = next(
+        l for l in r.stdout.splitlines()
+        if "Run the local Python test suite" in l
+    )
+    assert not re.search(r"\d+ tests", line), (
+        "test target help text hard-codes a test count; drop the count "
+        "so the help output cannot go stale as the suite grows"
+    )
 
 
 def test_make_test_runs_python_suite():
