@@ -42,6 +42,8 @@ agents:
       model: gateway/rits/zai-org/glm-5-3
     - name: prioritize
       model: gateway/rits/zai-org/glm-5-3
+authorization:
+    - provider: owners_file
 allowed_remote_resources:
     - https://raw.githubusercontent.com/fullsend-ai/fullsend/
     - https://raw.githubusercontent.com/fullsend-ai/agents/

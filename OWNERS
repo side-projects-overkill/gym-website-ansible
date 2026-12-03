@@ -1,0 +1,7 @@
+# Dispatch authorization for fullsend /fs-* commands (owners_file provider).
+# Approvers get write-equivalent access; reviewers get triage-equivalent.
+# Collaborators not listed still fall through to the GitHub collaborator API.
+approvers:
+    - hybridx
+reviewers:
+    - hybridx
