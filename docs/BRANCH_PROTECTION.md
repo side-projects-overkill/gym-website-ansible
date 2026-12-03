@@ -87,7 +87,13 @@ not mean the review approved the PR. The fullsend review agent leaves
 comment verdicts and applies the `requires-manual-review` label when a human
 must look at the change (e.g. protected-path files like `AGENTS.md`). A
 completed check passes even on a comment verdict, so a required check alone
-cannot enforce approval.
+cannot enforce approval. The rule is therefore stated as the required end
+state, mirroring AGENTS.md: do not merge unless the `dispatch / Review` run
+has completed and produced a verdict - a run that is queued, in progress,
+failed, skipped, or never dispatched has not. GitHub counts a skipped check
+run as satisfying a required status check, so this gap persists even once
+the check is configured as required; the verdict, not the check state, is
+what gates the merge.
 
 Therefore, mirroring AGENTS.md's CI Contract: do not merge a PR to
 `main` while it carries the `requires-manual-review` label. First either

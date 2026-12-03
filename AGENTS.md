@@ -36,10 +36,13 @@ the tests job as non-blocking.
 Merges to `main` also wait for the fullsend review check (`dispatch / Review`
 from `.github/workflows/fullsend.yaml`) to complete successfully - the review
 gate is the same class of protection as the tests gate, and every merge
-deploys straight to the live gym-server. Do not merge while the review run is
-queued, in progress, or has failed. Check completion alone is not approval:
-the verdict matters - do not merge unless the review verdict is an approval
-or an approving human review is recorded on the PR.
+deploys straight to the live gym-server. Do not merge unless the
+`dispatch / Review` run has completed and produced a verdict - a run that is
+queued, in progress, failed, skipped, or never dispatched has not. Check
+completion alone is not approval: the verdict matters - do not merge unless
+the review verdict is an approval or an approving human review is recorded on
+the PR (a GitHub review approval from a human maintainer, not the automation
+bot).
 Do not merge while the PR carries the `requires-manual-review` label - first
 resolve the review findings and get a re-review that approves / clears the
 label, or record an approving human review (a GitHub review approval from
