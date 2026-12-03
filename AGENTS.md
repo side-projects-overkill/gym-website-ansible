@@ -36,10 +36,27 @@ the tests job as non-blocking.
 Merges to `main` also wait for the fullsend review check (`dispatch / Review`
 from `.github/workflows/fullsend.yaml`) to complete successfully - the review
 gate is the same class of protection as the tests gate, and every merge
-deploys straight to the live gym-server. Do not merge while the review run is
-queued, in progress, or has failed. Until the required status check
-`dispatch / Review` is configured in branch protection for `main`, this rule
-is advisory only - verify the review run has a verdict before merging.
+deploys straight to the live gym-server. Do not merge unless the
+`dispatch / Review` run has completed and produced a verdict - a run that is
+queued, in progress, failed, skipped, or never dispatched has not. Check
+completion alone is not approval: the verdict matters - do not merge unless
+the review verdict is an approval or an approving human review is recorded on
+the PR (a GitHub review approval from a human maintainer, not the automation
+bot). An approving verdict is an explicit approve / ready-to-merge verdict
+from the fullsend review agent's review - a comment or request-changes
+verdict, or a review with no verdict, is not approval.
+
+Do not merge while the PR carries the `requires-manual-review` label - first
+resolve the review findings and get a re-review that approves / clears the
+label, or record an approving human review (a GitHub review approval from
+a human maintainer, not the automation bot - not just a passing check).
+Until branch protection for `main` requires both the `dispatch / Review`
+status check and review approvals (with stale approvals dismissed), this
+rule is advisory only. The verdict and label conditions remain advisory even
+then: GitHub counts a skipped check run as satisfying a required status
+check, and check state alone cannot distinguish verdicts or labels - verify
+the review run has a verdict and the verdict is an approval (or an approving
+human review from a human maintainer is recorded on the PR) before merging.
 
 The gate's current verified state and how to check it without admin access
 are recorded in `docs/BRANCH_PROTECTION.md`.
