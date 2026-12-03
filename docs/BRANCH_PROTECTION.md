@@ -89,7 +89,7 @@ must look at the change (e.g. protected-path files like `AGENTS.md`). A
 completed check passes even on a comment verdict, so a required check alone
 cannot enforce approval.
 
-Therefore, mirrored from AGENTS.md's CI Contract: do not merge a PR to
+Therefore, mirroring AGENTS.md's CI Contract: do not merge a PR to
 `main` while it carries the `requires-manual-review` label. First either
 resolve the review findings (and get a re-review that approves / clears the
 label) or record an approving human review on the PR (a GitHub review
