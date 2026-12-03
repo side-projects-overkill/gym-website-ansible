@@ -93,7 +93,8 @@ Therefore, mirroring AGENTS.md's CI Contract: do not merge a PR to
 `main` while it carries the `requires-manual-review` label. First either
 resolve the review findings (and get a re-review that approves / clears the
 label) or record an approving human review on the PR (a GitHub review
-approval, not just the passing check).
+approval from a human maintainer, not the automation bot - not just the
+passing check).
 
 ## Outstanding maintainer step
 
@@ -104,7 +105,10 @@ from a PR (the automation token has no admin access):
    `side-projects-overkill/gym-website-ansible`.
 2. For `main`, add **required status checks** covering the Tests checks and
    `dispatch / Review` (the exact check name to search for in the picker).
-3. Once configured: remove the "advisory only" hedge from AGENTS.md's CI
+3. Also require review approvals on `main` and dismiss bot/stale approvals,
+   so the gate cannot be satisfied by the automation bot account itself -
+   a required check alone cannot distinguish verdicts or approvers.
+4. Once configured: remove the "advisory only" hedge from AGENTS.md's CI
    Contract paragraph, note the enforced state in README's CI section, and
    update this page's "Verified state" above.
 
