@@ -41,6 +41,9 @@ queued, in progress, or has failed. Until the required status check
 `dispatch / Review` is configured in branch protection for `main`, this rule
 is advisory only - verify the review run has a verdict before merging.
 
+The gate's current verified state and how to check it without admin access
+are recorded in `docs/BRANCH_PROTECTION.md`.
+
 ## 2. Security check before done
 
 This repo deploys directly to a live server (gym-server, 192.168.1.11) via a

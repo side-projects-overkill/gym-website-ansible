@@ -1,0 +1,97 @@
+# Branch protection: the `dispatch / Review` gate on `main`
+
+Merges to `main` deploy straight to the live gym-server, so `main` is supposed
+to be gated on the fullsend review check (`dispatch / Review` from
+`.github/workflows/fullsend.yaml`) in addition to the Tests checks. This page
+records the current, verified state of that gate and how to re-verify it
+without admin access.
+
+## Verified state
+
+**As of 2026-11-30, `dispatch / Review` is NOT configured as a required status
+check on `main`** - the merge rule in AGENTS.md's CI Contract is advisory only.
+
+Evidence, gathered without admin access (methods below):
+
+- An open PR whose `dispatch / Review` run was in progress reported
+  `mergeable: MERGEABLE` / `mergeStateStatus: UNSTABLE`. GitHub answers
+  `BLOCKED` when a required check is pending or failing, so the review check
+  cannot be required.
+- `gh api repos/side-projects-overkill/gym-website-ansible/rulesets` returns
+  `[]` - no repository-level ruleset enforcement exists. Organization-level
+  rulesets applied to the repo are not reliably included in this listing for
+  a non-admin token, so this alone does not fully exclude ruleset-based
+  enforcement.
+- `gh api repos/side-projects-overkill/gym-website-ansible/rules/branches/main`
+  returns `[]` - no rules of any kind (including required-status-check
+  rules) apply to `main`, regardless of whether they originate from a
+  repository or organization ruleset.
+- The classic branch-protection API (`gh api repos/.../branches/main/protection`)
+  returns 403 for the automation token, so ruleset absence alone cannot rule
+  out classic required checks - the `mergeStateStatus` evidence is what
+  settles it.
+
+Issue #6 (closed via PR #7, which landed only the docs half) and issue #8
+track this gap.
+
+## How to verify the gate without admin access
+
+1. Branch rules (readable without admin) - returns every rule applying to
+   `main` regardless of source, so this is the strongest non-admin check:
+
+   ```bash
+   gh api repos/side-projects-overkill/gym-website-ansible/rules/branches/main
+   ```
+
+   Look for a required-status-check rule containing `dispatch / Review`.
+   An empty list (`[]`) means no ruleset-based enforcement of any kind
+   applies to the branch.
+
+2. Find an open PR whose `dispatch / Review` run is queued or in progress
+   (any fullsend-dispatched PR mid-review qualifies), then:
+
+   ```bash
+   gh pr view <number> --json mergeable,mergeStateStatus
+   ```
+
+   - `BLOCKED` → a required check is pending or failing; if the only
+     incomplete check is `dispatch / Review`, the gate is configured.
+   - `UNSTABLE` or `MERGEABLE` while the review run is pending → the
+     review check is NOT required.
+   - `UNKNOWN` (either field) → GitHub is still recomputing mergeability,
+     which happens transiently after a push or base-branch change. Wait a
+     few seconds and re-poll until the computation finishes.
+
+3. Repository rulesets (readable without admin):
+
+   ```bash
+   gh api repos/side-projects-overkill/gym-website-ansible/rulesets
+   ```
+
+   An empty list rules out repository-level ruleset enforcement.
+   Organization-level rulesets are not reliably included here for a
+   non-admin token - use step 1 for that.
+
+4. With admin access, the authoritative check:
+
+   ```bash
+   gh api repos/side-projects-overkill/gym-website-ansible/branches/main/protection
+   ```
+
+   Look for `dispatch / Review` under `required_status_checks`.
+
+## Outstanding maintainer step
+
+Configuring the required check is a repo-settings change that cannot be made
+from a PR (the automation token has no admin access):
+
+1. Go to **Settings → Branches** (or **Settings → Rules → Rulesets**) on
+   `side-projects-overkill/gym-website-ansible`.
+2. For `main`, add **required status checks** covering the Tests checks and
+   `dispatch / Review` (the exact check name to search for in the picker).
+3. Once configured: remove the "advisory only" hedge from AGENTS.md's CI
+   Contract paragraph, note the enforced state in README's CI section, and
+   update this page's "Verified state" above.
+
+Ongoing validation (from issue #6): over the next 5 PRs merged to `main`,
+none merges while its `dispatch / Review` run is queued or in progress.
