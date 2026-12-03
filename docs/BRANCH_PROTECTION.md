@@ -8,36 +8,62 @@ without admin access.
 
 ## Verified state
 
-**As of 2026-11-30, `dispatch / Review` is NOT configured as a required status
-check on `main`** - the merge rule in AGENTS.md's CI Contract is advisory only.
+**As of 2026-12-03 (re-verified), `dispatch / Review` is NOT configured as a
+required status check on `main`** - the merge rule in AGENTS.md's CI Contract
+is advisory only.
 
 Evidence, gathered without admin access (methods below):
 
-- An open PR whose `dispatch / Review` run was in progress reported
-  `mergeable: MERGEABLE` / `mergeStateStatus: UNSTABLE`. GitHub answers
-  `BLOCKED` when a required check is pending or failing, so the review check
-  cannot be required.
-- `gh api repos/side-projects-overkill/gym-website-ansible/rulesets` returns
-  `[]` - no repository-level ruleset enforcement exists. Organization-level
-  rulesets applied to the repo are not reliably included in this listing for
-  a non-admin token, so this alone does not fully exclude ruleset-based
-  enforcement.
+- `gh api repos/side-projects-overkill/gym-website-ansible/branches/main`
+  reports `"protected": false` (2026-12-03). The `protected` flag is
+  readable without admin access and reflects classic branch protection, so
+  no classic branch-protection settings - required status checks included -
+  exist on `main`.
 - `gh api repos/side-projects-overkill/gym-website-ansible/rules/branches/main`
   returns `[]` - no rules of any kind (including required-status-check
   rules) apply to `main`, regardless of whether they originate from a
   repository or organization ruleset.
-- The classic branch-protection API (`gh api repos/.../branches/main/protection`)
-  returns 403 for the automation token, so ruleset absence alone cannot rule
-  out classic required checks - the `mergeStateStatus` evidence is what
-  settles it.
+- `gh api repos/side-projects-overkill/gym-website-ansible/rulesets` returns
+  `[]` - no repository-level ruleset enforcement exists. Organization-level
+  rulesets applied to the repo are not reliably included in this listing for
+  a non-admin token, so this alone does not fully exclude ruleset-based
+  enforcement - the branch-rules listing above is what rules that out.
+
+Together the first two checks are conclusive: `main` carries no branch
+protection of any kind (neither classic branch protection nor ruleset
+rules), so no status check - `dispatch / Review` or otherwise - is required
+on `main`.
+
+Earlier verification (2026-11-30, before the `protected`-flag probe was
+known to be readable): an open PR whose `dispatch / Review` run was in
+progress reported `mergeable: MERGEABLE` / `mergeStateStatus: UNSTABLE`.
+GitHub answers `BLOCKED` when a required check is pending or failing, so
+the review check could not be required then either. The classic
+branch-protection API (`gh api repos/.../branches/main/protection`) returns
+403 for the automation token, which is why that behavioral probe was
+needed - see step 1 below for the simpler check that now replaces it.
 
 Issue #6 (closed via PR #7, which landed only the docs half) and issue #8
 track this gap.
 
 ## How to verify the gate without admin access
 
-1. Branch rules (readable without admin) - returns every rule applying to
-   `main` regardless of source, so this is the strongest non-admin check:
+1. Branch `protected` flag (readable without admin) - one command settles
+   classic branch protection:
+
+   ```bash
+   gh api repos/side-projects-overkill/gym-website-ansible/branches/main \
+     --jq .protected
+   ```
+
+   `false` means no classic branch protection - required status checks
+   included - applies to `main`. `true` means classic protection exists;
+   use steps 3 and 5 to learn its required checks without and with admin
+   access.
+
+2. Branch rules (readable without admin) - returns every rule applying to
+   `main` regardless of source, so this is the strongest non-admin check
+   for ruleset-based enforcement:
 
    ```bash
    gh api repos/side-projects-overkill/gym-website-ansible/rules/branches/main
@@ -47,8 +73,14 @@ track this gap.
    An empty list (`[]`) means no ruleset-based enforcement of any kind
    applies to the branch.
 
-2. Find an open PR whose `dispatch / Review` run is queued or in progress
-   (any fullsend-dispatched PR mid-review qualifies), then:
+   Steps 1 and 2 together are conclusive: `protected: false` plus an empty
+   rules list means no branch protection of any kind applies to `main`, so
+   nothing can be requiring `dispatch / Review`.
+
+3. Behavioral probe (only needed when step 1 reports `protected: true` and
+   no admin access is available): find an open PR whose `dispatch / Review`
+   run is queued or in progress (any fullsend-dispatched PR mid-review
+   qualifies), then:
 
    ```bash
    gh pr view <number> --json mergeable,mergeStateStatus
@@ -62,7 +94,7 @@ track this gap.
      which happens transiently after a push or base-branch change. Wait a
      few seconds and re-poll until the computation finishes.
 
-3. Repository rulesets (readable without admin):
+4. Repository rulesets (readable without admin):
 
    ```bash
    gh api repos/side-projects-overkill/gym-website-ansible/rulesets
@@ -70,9 +102,9 @@ track this gap.
 
    An empty list rules out repository-level ruleset enforcement.
    Organization-level rulesets are not reliably included here for a
-   non-admin token - use step 1 for that.
+   non-admin token - use step 2 for that.
 
-4. With admin access, the authoritative check:
+5. With admin access, the authoritative check:
 
    ```bash
    gh api repos/side-projects-overkill/gym-website-ansible/branches/main/protection
