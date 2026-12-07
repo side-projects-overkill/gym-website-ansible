@@ -452,7 +452,7 @@ since a required check cannot distinguish verdicts or labels. See
 `docs/BRANCH_PROTECTION.md` for the current verified state and how to verify
 it without admin access.
 
-### Agent tooling and dispatch authorization
+## Agent tooling and dispatch authorization
 
 The fullsend `/fs-*` commands (triage, code, review, etc.) are configured per
 repo in `.fullsend/config.yaml`, and dispatch authorization uses the `OWNERS`
