@@ -367,26 +367,6 @@ all:
     admin_username: "admin"
 ```
 
-### Repo automation files
-
-Two repo-level files configure fullsend dispatch authorization. Changes to
-either follow the governance process in
-[Continuous Integration](#continuous-integration) and
-`docs/BRANCH_PROTECTION.md`:
-
-- `OWNERS` - dispatch-authorization roles for `/fs-*` commands
-  (`approvers` = write-equivalent, `reviewers` = triage-equivalent; users
-  not listed fall through to the GitHub collaborator API, and OWNERS can
-  only raise a role, never lower it).
-- `.fullsend/config.yaml` - per-repo fullsend configuration; its
-  `authorization` key lists extra sources of permission for triggering
-  agents, checked before the GitHub collaborator API. This repo uses:
-
-  ```yaml
-  authorization:
-      - provider: owners_file
-  ```
-
 ## Local Development
 
 You can run the whole app on your machine - no server, no network access, and no real credentials needed.
@@ -470,9 +450,21 @@ it without admin access.
 
 ### Dispatch authorization (`OWNERS`) governance
 
-Fullsend `/fs-*` commands are authorized per-repo by the `owners_file`
-provider, selected by the `authorization:` key in `.fullsend/config.yaml`
-and backed by the `OWNERS` file at the repo root:
+Two repo-level files configure fullsend `/fs-*` command authorization via
+the `owners_file` provider: the `OWNERS` file at the repo root and the
+`authorization:` key of `.fullsend/config.yaml`. Changes to either follow
+the review-gated process below (full governance record:
+`docs/BRANCH_PROTECTION.md`):
+
+- `OWNERS` - dispatch-authorization roles (see **Roles** below).
+- `.fullsend/config.yaml` - per-repo fullsend configuration; its
+  `authorization` key lists extra sources of permission for triggering
+  agents, checked before the GitHub collaborator API. This repo uses:
+
+  ```yaml
+  authorization:
+      - provider: owners_file
+  ```
 
 - **Roles**: `approvers` get write-equivalent access (every slash command
   and custom agent); `reviewers` get triage-equivalent access
@@ -491,19 +483,19 @@ and backed by the `OWNERS` file at the repo root:
   either an approving human review (a GitHub review approval from a human
   maintainer, not the automation bot) or the `requires-manual-review`
   label resolved before merge. Never self-merge such a change silently: a
-  merged self-authored PR can add approvers on this public repo, which is
-  exactly what this gate exists to prevent.
-- **Verified semantics** (checked against fullsend's owners-file and
-  config-reference docs; see `docs/BRANCH_PROTECTION.md` for the full
-  record): the collaborator-API fall-through behaves as the `OWNERS`
-  header comment claims. Caveats: if `OWNERS`/`OWNERS_ALIASES` fails to
-  parse (or two alias keys differ only by case), the OWNERS check is
-  skipped and only the collaborator API decides - a fail-open edge
-  tracked platform-side in fullsend-ai/fullsend#6072 - and `OWNERS` is
-  read from a trusted ref (the PR's base-branch SHA for PR events, the
-  default branch otherwise), so a PR cannot add entries via its own
-  diff; only a merged PR can. `/fs-fix-stop` always checks the
-  collaborator API (or PR authorship) and ignores OWNERS.
+  merged self-authored PR can add approvers on this public repo. Note the
+  limit of this gate, though: the `requires-manual-review` route can be
+  driven end-to-end by the PR author (findings fixed, bot re-review
+  approves and clears the label), so in the single-maintainer model that
+  route is the accepted norm - the guarantee is visibility (the review run
+  and its verdict on the PR), not a human sign-off. See
+  `docs/BRANCH_PROTECTION.md` for the full discussion.
+- **Verified semantics**: checked against fullsend's owners-file and
+  config-reference docs. The full record (collaborator-API fall-through,
+  the fail-open parse edge, trusted-ref reads, the `/fs-fix-stop`
+  exception, and shape limits) lives in the "Verified semantics of the
+  owners_file provider" section of `docs/BRANCH_PROTECTION.md` - keep it
+  updated there rather than duplicating the caveats here.
 
 ## Troubleshooting
 

@@ -211,10 +211,22 @@ Any PR that changes `OWNERS` or the `authorization` block of
    `requires-manual-review` label resolved before merge (findings
    addressed and a re-review that approves / clears it).
 
-The intent is that a self-merge can never silently add approvers. In the
-single-maintainer model the `requires-manual-review` route is the norm,
-because the sole maintainer cannot approve their own PR on GitHub; with
-more than one maintainer, the human-review route becomes available.
+The intent is that a self-merge can never add approvers *silently*: every
+route above runs the review agent's findings publicly on the PR, so an
+authorization change always leaves a visible review record. Be clear
+about the limit of that protection, though: the
+`requires-manual-review` route can be driven end-to-end by the PR author
+(who holds write access and both OWNERS roles), because the re-review
+that resolves the findings and clears the label is produced by the
+automation bot, not a human. In the single-maintainer model that route
+is the accepted norm - the sole maintainer cannot approve their own PR
+on GitHub - so an OWNERS change can merge with no human review of it;
+this governance guarantees visibility, not a human sign-off. A human
+sign-off on every OWNERS change would require either a second
+maintainer (the approving-human-review route) or branch protection on
+`main` that requires review approvals (see "Outstanding maintainer
+step"); with more than one maintainer, the human-review route becomes
+available and is the preferred one for these changes.
 
 ### Verified semantics of the owners_file provider
 
