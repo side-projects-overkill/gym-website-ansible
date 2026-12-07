@@ -17,11 +17,16 @@ description: Use when a feature needs credentials, API keys, tokens, or external
 
 ## Getting them to the server
 
-The Flask app runs under systemd on gym-server. Ansible wires env vars
-via an `EnvironmentFile=` pointing at a file on the server that is
-created/managed outside the repo (or injected via ansible-vault if a
-value must be versioned). Never a plaintext `Environment=` line in a
-committed unit file.
+The Flask app runs under systemd on gym-server. The committed unit
+template (`playbooks/templates/gymapp.service.j2`) currently wires all
+non-secret config (paths, URLs, feature flags) via plain `Environment=`
+lines. That mechanism is fine for non-secret values only. Any *new*
+secret must be wired via a new `EnvironmentFile=` pointing at a file on
+the server that is created/managed outside the repo (or injected via
+ansible-vault if a value must be versioned) - never by adding another
+plaintext `Environment=` line to `gymapp.service.j2`. No
+`EnvironmentFile=` exists in the repo yet; one would be introduced
+alongside the first secret that needs it.
 
 ## Patterns
 

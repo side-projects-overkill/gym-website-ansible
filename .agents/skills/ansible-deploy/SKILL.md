@@ -20,8 +20,10 @@ playbooks/deploy-app.yml`. Nothing broken reaches the server.
   playbook structure, never as ad-hoc shell in CI.
 - Files under `website/` are the legacy static site - do not wire new
   app features through them.
-- Anything scheduled on the server uses systemd units + timers (see the
-  backup/backup timer pattern), with the service files managed by Ansible.
+- Anything scheduled on the server will use systemd units + timers with
+  the unit files managed by Ansible. No such timer exists yet - do not
+  search for an existing pattern. `playbooks/backup.yml` is a manual
+  one-shot playbook; a scheduled backup timer is tracked in #31.
 - Schema changes to the SQLite DB ship with a migration that runs on
   deploy and is safe on existing data; use sqlite3-safe operations
   (`.backup`, transactions) - never a plain file copy of a live DB.

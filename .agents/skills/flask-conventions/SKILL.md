@@ -28,7 +28,8 @@ fixtures).
 
 ## Tests
 
-Run `pytest` from `app/` (see the Makefile / CI workflow for the exact
-incantation). New behavior ships with tests in the matching test file.
+Run `./scripts/run-python-tests.sh` from the repo root (or `make test`) -
+AGENTS.md and the Makefile canonicalize this as the suite entry point.
+New behavior ships with tests in the matching test file.
 Fixtures create isolated temp SQLite databases - never touch a real DB in
 tests.

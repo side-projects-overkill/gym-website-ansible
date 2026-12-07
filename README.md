@@ -68,6 +68,10 @@ browser --> Apache (httpd, port 80)
 gym-website-ansible/
 ├── ansible.cfg                 # Ansible configuration (points at inventory.yml)
 ├── inventory.yml               # Server settings (edit this first)
+├── OWNERS                       # fullsend dispatch authorization (approvers/reviewers)
+├── .fullsend/config.yaml        # fullsend per-repo config (roles, models, authorization provider)
+├── .agents/skills/              # Repo-specific agent skill docs (secrets-and-env, ansible-deploy, flask-conventions)
+├── .claude/skills               # Symlink to .agents/skills (for Claude-style agent runtimes)
 ├── app/                         # Gym Tracker Flask app (primary deployment target)
 │   ├── wsgi.py                  # gunicorn entry point
 │   ├── manage.py                # Admin bootstrap CLI (used by Ansible)
@@ -447,6 +451,16 @@ advisory - and the verdict and label conditions stay advisory even then,
 since a required check cannot distinguish verdicts or labels. See
 `docs/BRANCH_PROTECTION.md` for the current verified state and how to verify
 it without admin access.
+
+### Agent tooling and dispatch authorization
+
+The fullsend `/fs-*` commands (triage, code, review, etc.) are configured per
+repo in `.fullsend/config.yaml`, and dispatch authorization uses the `OWNERS`
+file: users listed under `approvers` get write-equivalent access, users under
+`reviewers` get triage-equivalent access, and collaborators not listed fall
+through to the GitHub collaborator API. Repo-specific guidance for AI agents
+lives in `.agents/skills/*/SKILL.md` (exposed via the `.claude/skills`
+symlink); when a skill and `AGENTS.md` conflict, `AGENTS.md` wins.
 
 ## Troubleshooting
 

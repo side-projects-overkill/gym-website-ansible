@@ -148,3 +148,7 @@ infrastructure change, update the docs in the same commit.
 - **One-command ops**: see `make help` - all targets are thin wrappers around
   playbooks/scripts.
 - **No build step** for `website/` - files deploy as-is.
+- **Agent skills**: repo-specific guidance for AI agents lives in
+  `.agents/skills/*/SKILL.md` (exposed as `.claude/skills`, a symlink to
+  `.agents/skills`). When a skill and this AGENTS.md conflict, AGENTS.md
+  wins.
