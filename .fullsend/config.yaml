@@ -22,7 +22,7 @@ agents:
     - name: triage
       model: gateway/rits/zai-org/glm-5-3
     - name: code
-      model: gateway/rits/deepseek-ai/DeepSeek-V4.1-Flash-1017
+      model: gateway/rits/meta-models/Muse-Spark-Open-816B-A42B-NVFP4
     - name: review
       model: gateway/rits/zai-org/glm-5-3
       subagents:
@@ -37,7 +37,7 @@ agents:
         style-conventions: gateway/rits/zai-org/glm-5-3
         user-experience: gateway/rits/zai-org/glm-5-3
     - name: fix
-      model: gateway/rits/deepseek-ai/DeepSeek-V4.1-Flash-1017
+      model: gateway/rits/meta-models/Muse-Spark-Open-816B-A42B-NVFP4
     - name: retro
       model: gateway/rits/zai-org/glm-5-3
     - name: prioritize
@@ -52,7 +52,7 @@ inference:
         url: https://api.enmaas.devshift.net
         auth: api-key
         models:
-            rits/deepseek-ai/DeepSeek-V4.1-Flash-1017:
+            rits/meta-models/Muse-Spark-Open-816B-A42B-NVFP4:
                 api: openai-completions
             rits/zai-org/glm-5-3:
                 api: openai-completions
