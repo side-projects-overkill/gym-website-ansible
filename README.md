@@ -450,21 +450,35 @@ it without admin access.
 
 ### Dispatch authorization (`OWNERS`) governance
 
-Two repo-level files configure fullsend `/fs-*` command authorization via
-the `owners_file` provider: the `OWNERS` file at the repo root and the
-`authorization:` key of `.fullsend/config.yaml`. Changes to either follow
-the review-gated process below (full governance record:
+Fullsend `/fs-*` command authorization via the `owners_file` provider is
+configured by the `OWNERS` file at the repo root plus the fullsend config
+layer - and since PR #45 that layer is fleet-managed. The two config files
+are rendered by `fullsend repos install` from the
+[`hybridx/fullsend-fleet`](https://github.com/hybridx/fullsend-fleet)
+manifest (`repos.yaml` + `preset.yaml`, both in that repo) and carry
+"managed by 'fullsend repos' - do not edit directly; changes will be
+overwritten" headers. Per-field fallthrough for the effective config:
+repo overlay -> preset -> compiled-in fullsend defaults. Changes to any
+of these follow the review-gated process below (full governance record:
 `docs/BRANCH_PROTECTION.md`):
 
 - `OWNERS` - dispatch-authorization roles (see **Roles** below).
-- `.fullsend/config.yaml` - per-repo fullsend configuration; its
-  `authorization` key lists extra sources of permission for triggering
-  agents, checked before the GitHub collaborator API. This repo uses:
+- `.fullsend/config.yaml` - the repo overlay; its `authorization` key
+  lists extra sources of permission for triggering agents, checked
+  before the GitHub collaborator API. This repo uses:
 
   ```yaml
   authorization:
       - provider: owners_file
   ```
+
+- `.fullsend/config.base.yaml` - the shared fleet preset, rendered from
+  `preset.yaml` in `hybridx/fullsend-fleet`. It carries the agents and
+  models, the gateway configuration, and `allowed_remote_resources`,
+  whose `https://raw.githubusercontent.com/hybridx/fullsend-fleet/`
+  entry trusts that repo's `main` branch for per-run remote agent/skill
+  fetches (union semantics - it adds to, not replaces, the built-in
+  allowlist).
 
 - **Roles**: `approvers` get write-equivalent access (every slash command
   and custom agent); `reviewers` get triage-equivalent access
@@ -476,20 +490,28 @@ the review-gated process below (full governance record:
   so it is a decision rather than an accident. Adding a second maintainer
   or splitting the roles follows the change process below; nothing
   requires both roles to be held by the same person.
-- **Changing `OWNERS` or the `authorization` block is review-gated**: any
-  PR that touches `OWNERS` or the `authorization:` key of
-  `.fullsend/config.yaml` must reference this governance, wait for the
-  `dispatch / Review` run to complete with an approving verdict, and carry
-  either an approving human review (a GitHub review approval from a human
-  maintainer, not the automation bot) or the `requires-manual-review`
-  label resolved before merge. Never self-merge such a change silently: a
-  merged self-authored PR can add approvers on this public repo. Note the
-  limit of this gate, though: the `requires-manual-review` route can be
-  driven end-to-end by the PR author (findings fixed, bot re-review
-  approves and clears the label), so in the single-maintainer model that
-  route is the accepted norm - the guarantee is visibility (the review run
-  and its verdict on the PR), not a human sign-off. See
-  `docs/BRANCH_PROTECTION.md` for the full discussion.
+- **Changing the authorization surface is review-gated**: any PR that
+  touches `OWNERS`, the `authorization:` key of
+  `.fullsend/config.yaml`, `.fullsend/config.base.yaml`, or the fleet
+  manifest/preset where it affects this repo's effective
+  `authorization`, `allowed_remote_resources`, models, or gateway must
+  reference this governance, wait for the `dispatch / Review` run to
+  complete with an approving verdict, and carry either an approving
+  human review (a GitHub review approval from a human maintainer, not
+  the automation bot) or the `requires-manual-review` label resolved
+  before merge. Never self-merge such a change silently: a merged
+  self-authored PR can add approvers on this public repo. Fleet-layer
+  changes reach this repo only via a `fullsend repos install` re-render
+  PR that states what it renders and what changed in the effective
+  config - the fleet repo is maintained by the same sole maintainer and
+  treated as inside that trust boundary, but that does not bypass this
+  gate. Note the limit of this gate, though: the
+  `requires-manual-review` route can be driven end-to-end by the PR
+  author (findings fixed, bot re-review approves and clears the label),
+  so in the single-maintainer model that route is the accepted norm -
+  the guarantee is visibility (the review run and its verdict on the
+  PR), not a human sign-off. See `docs/BRANCH_PROTECTION.md` for the
+  full discussion, including the fleet layer and trust posture.
 - **Verified semantics**: checked against fullsend's owners-file and
   config-reference docs. The full record (collaborator-API fall-through,
   the fail-open parse edge, trusted-ref reads, the `/fs-fix-stop`

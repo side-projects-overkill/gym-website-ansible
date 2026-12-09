@@ -5,7 +5,8 @@ to be gated on the fullsend review check (`dispatch / Review` from
 `.github/workflows/fullsend.yaml`) in addition to the Tests checks. This page
 records the current, verified state of that gate and how to re-verify it
 without admin access. It also records the governance for the `OWNERS`
-dispatch-authorization file (see
+dispatch-authorization file and the fleet-rendered fullsend configuration
+(see
 [OWNERS dispatch-authorization governance](#owners-dispatch-authorization-governance)
 below), which protects the same merge path.
 
@@ -177,7 +178,57 @@ and backed by the `OWNERS` file at the repo root. Any merged PR can amend
 to the live gym-server - so this section records the governance for that
 file. It exists because the review of PR #35 (which introduced `OWNERS`
 and the `authorization` block) flagged the self-supplied authorization
-structure with no documented change process; see issue #39.
+structure with no documented change process; see issue #39. PR #45 later
+moved the fullsend config files to the fleet-managed layer below, and this
+section now covers that layer too (see issue #46).
+
+### Where the effective fullsend config comes from (fleet layer)
+
+Since PR #45, the effective fullsend configuration is rendered from the
+external fleet manifest in
+[`hybridx/fullsend-fleet`](https://github.com/hybridx/fullsend-fleet) by
+`fullsend repos install -f repos.yaml` (both the manifest `repos.yaml` and
+the preset `preset.yaml` it points at live in that repo, not this one):
+
+- `.fullsend/config.yaml` - the repo overlay, rendered from this repo's
+  entry in the fleet manifest (`github.repos`). It currently holds only
+  the `authorization:` block selecting the `owners_file` provider and the
+  `runtime`.
+- `.fullsend/config.base.yaml` - the shared fleet preset, rendered from
+  `preset.yaml` in the fleet repo. It carries the agents and their models,
+  the gateway configuration, and `allowed_remote_resources`.
+
+Both files carry "managed by 'fullsend repos' - do not edit directly;
+changes will be overwritten" headers: hand edits are lost on the next
+re-render. Per-field fallthrough when resolving the effective config:
+repo overlay (`.fullsend/config.yaml`) -> shared preset
+(`.fullsend/config.base.yaml`) -> compiled-in fullsend defaults.
+
+The preset's `allowed_remote_resources` entry
+(`https://raw.githubusercontent.com/hybridx/fullsend-fleet/`) widens the
+built-in remote-resource allowlist to permit remote agents and skills
+sourced from the fleet repo, fetched per-run by consumers. Trusting that
+prefix means trusting the fleet repo's `main` branch at fetch time -
+anyone with write access there can change what runs here. The entry uses
+union semantics (it merges with the fullsend-ai code defaults, it does
+not replace them).
+
+### Fleet trust posture
+
+The fleet repo (`hybridx/fullsend-fleet`) is maintained by the same sole
+maintainer as this repo and is treated as inside that maintainer's trust
+boundary - a deliberate posture, recorded here so it is a decision rather
+than an accident (mirroring the single-maintainer model above). That
+posture does not bypass this repo's review gate: a change landed in the
+fleet repo only affects this repo when it is re-rendered here, and the
+re-render lands as a PR in this repo. Fleet-layer changes that affect
+this repo's effective `authorization`, `allowed_remote_resources`,
+models, or gateway must flow through a re-render PR that follows the
+approval process below - the same gate as a direct edit, one layer up.
+If the fleet repo ever gains additional maintainers or its write access
+is otherwise widened, revisit this posture and treat the fleet layer as
+outside the trust boundary; the approval process below is unchanged
+either way.
 
 ### Roles and who may hold them
 
@@ -196,13 +247,15 @@ deliberate single-maintainer model for a personal repo. If that changes
 follows the approval process below; nothing requires both roles to be
 held by the same person.
 
-### Approval process for OWNERS / authorization changes
+### Approval process for dispatch-authorization changes
 
-Any PR that changes `OWNERS` or the `authorization` block of
-`.fullsend/config.yaml` must:
+Any PR that changes the dispatch-authorization surface - `OWNERS`, the
+`authorization:` block of `.fullsend/config.yaml`, `.fullsend/config.base.yaml`,
+or a fleet-manifest/preset change that affects this repo's effective
+`authorization`, `allowed_remote_resources`, models, or gateway - must:
 
-1. Reference this governance section and state why the role membership or
-   provider list is changing.
+1. Reference this governance section and state why the role membership,
+   provider list, or fleet-rendered configuration is changing.
 2. Wait for the `dispatch / Review` run to complete with an approving
    verdict - the same rule as the merge gate above; check completion
    alone is not approval.
@@ -210,6 +263,12 @@ Any PR that changes `OWNERS` or the `authorization` block of
    a human maintainer, not the automation bot) or the
    `requires-manual-review` label resolved before merge (findings
    addressed and a re-review that approves / clears it).
+
+A `fullsend repos install` re-render that updates `.fullsend/config.yaml`
+or `.fullsend/config.base.yaml` is a change to this surface: the re-render
+PR must state that it is a re-render, which fleet commit it renders, and
+what changed in the effective configuration - never an unexplained
+out-of-band config diff.
 
 The intent is that a self-merge can never add approvers *silently*: every
 route above runs the review agent's findings publicly on the PR, so an
@@ -263,3 +322,10 @@ fullsend-ai/fullsend, verified 2026-12-07):
 Ongoing validation (from issue #39): the next PR that touches `OWNERS` or
 the `.fullsend/config.yaml` authorization block references this section
 and merges only per the approval process above.
+
+Ongoing validation (from issue #46): over the next 3 PRs that touch
+`OWNERS`, `.fullsend/config.yaml`, `.fullsend/config.base.yaml`, or the
+fleet manifest for this repo, each references this section and follows
+the approval process above - including the next `fullsend repos install`
+re-render PR, which must land as an explained re-render rather than an
+unexplained out-of-band config diff.

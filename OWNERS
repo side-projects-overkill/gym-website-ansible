@@ -5,8 +5,11 @@
 # OWNERS_ALIASES fails to parse (or two alias keys differ only by case),
 # the OWNERS check is skipped and only the collaborator API decides.
 # /fs-fix-stop ignores this file (collaborator API / PR authorship only).
-# Changes to this file or the .fullsend/config.yaml authorization block
-# follow the governance process in docs/BRANCH_PROTECTION.md.
+# Changes to this file, the .fullsend/config.yaml authorization block, or
+# the fleet-rendered .fullsend/config.base.yaml follow the governance
+# process in docs/BRANCH_PROTECTION.md. The fullsend config files are
+# rendered by 'fullsend repos install' from hybridx/fullsend-fleet - hand
+# edits are overwritten; route preset changes through a re-render PR.
 approvers:
     - hybridx
 reviewers:

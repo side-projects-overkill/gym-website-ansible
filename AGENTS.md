@@ -51,14 +51,19 @@ resolve the review findings and get a re-review that approves / clears the
 label, or record an approving human review (a GitHub review approval from
 a human maintainer, not the automation bot - not just a passing check).
 
-PRs that change `OWNERS` or the `authorization:` block of
-`.fullsend/config.yaml` (the dispatch-authorization files) are additionally
-review-gated: they must reference the governance recorded in
-`docs/BRANCH_PROTECTION.md`, wait for an approving `dispatch / Review`
-verdict, and carry an approving human review or a resolved
-`requires-manual-review` label before merge. Never silently self-merge
-such a change - a merged self-authored PR can add approvers on this public
-repo.
+PRs that change `OWNERS`, the `authorization:` block of
+`.fullsend/config.yaml`, `.fullsend/config.base.yaml`, or a
+fleet-manifest/preset change that affects this repo's effective
+`authorization`, `allowed_remote_resources`, models, or gateway (the
+dispatch-authorization files - the fullsend config files are rendered by
+`fullsend repos install` from the hybridx/fullsend-fleet manifest, and
+hand edits are overwritten) are additionally review-gated: they must
+reference the governance recorded in `docs/BRANCH_PROTECTION.md`, wait
+for an approving `dispatch / Review` verdict, and carry an approving
+human review or a resolved `requires-manual-review` label before merge.
+Never silently self-merge such a change - a merged self-authored PR can
+add approvers on this public repo. Fleet-layer changes reach this repo
+only via a re-render PR that follows this same process.
 
 Until branch protection for `main` requires both the `dispatch / Review`
 status check and review approvals (with stale approvals dismissed), this
