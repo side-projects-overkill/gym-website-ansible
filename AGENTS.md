@@ -50,6 +50,16 @@ Do not merge while the PR carries the `requires-manual-review` label - first
 resolve the review findings and get a re-review that approves / clears the
 label, or record an approving human review (a GitHub review approval from
 a human maintainer, not the automation bot - not just a passing check).
+
+PRs that change `OWNERS` or the `authorization:` block of
+`.fullsend/config.yaml` (the dispatch-authorization files) are additionally
+review-gated: they must reference the governance recorded in
+`docs/BRANCH_PROTECTION.md`, wait for an approving `dispatch / Review`
+verdict, and carry an approving human review or a resolved
+`requires-manual-review` label before merge. Never silently self-merge
+such a change - a merged self-authored PR can add approvers on this public
+repo.
+
 Until branch protection for `main` requires both the `dispatch / Review`
 status check and review approvals (with stale approvals dismissed), this
 rule is advisory only. The verdict and label conditions remain advisory even

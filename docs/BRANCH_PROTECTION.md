@@ -4,7 +4,10 @@ Merges to `main` deploy straight to the live gym-server, so `main` is supposed
 to be gated on the fullsend review check (`dispatch / Review` from
 `.github/workflows/fullsend.yaml`) in addition to the Tests checks. This page
 records the current, verified state of that gate and how to re-verify it
-without admin access.
+without admin access. It also records the governance for the `OWNERS`
+dispatch-authorization file (see
+[OWNERS dispatch-authorization governance](#owners-dispatch-authorization-governance)
+below), which protects the same merge path.
 
 ## Verified state
 
@@ -164,3 +167,99 @@ Ongoing validation (from issue #19): over the next 3 agent-authored PRs that
 carry `requires-manual-review` at review time, none merges until the label
 is cleared (findings resolved / re-review approves) or a human approval
 review is recorded on the PR.
+
+## OWNERS dispatch-authorization governance
+
+`/fs-*` dispatch commands are authorized per-repo by the `owners_file`
+provider, selected by the `authorization:` key in `.fullsend/config.yaml`
+and backed by the `OWNERS` file at the repo root. Any merged PR can amend
+`OWNERS` to add approvers on this public repo, and merges to `main` deploy
+to the live gym-server - so this section records the governance for that
+file. It exists because the review of PR #35 (which introduced `OWNERS`
+and the `authorization` block) flagged the self-supplied authorization
+structure with no documented change process; see issue #39.
+
+### Roles and who may hold them
+
+- `approvers` - write-equivalent access: every slash command and custom
+  agent registered under `agents:`.
+- `reviewers` - triage-equivalent access: `/fs-triage`, `/fs-review`, and
+  custom agents whose harness sets `role: triage` or `role: review`; any
+  other custom agent still requires `write`.
+- A user not listed in `OWNERS` falls through to the GitHub collaborator
+  API, and `OWNERS` can only raise a user's role above the
+  collaborator-API level - never lower it.
+
+Current model: single maintainer (`hybridx`) holds both roles - a
+deliberate single-maintainer model for a personal repo. If that changes
+(a second maintainer, or splitting the roles between people), the PR
+follows the approval process below; nothing requires both roles to be
+held by the same person.
+
+### Approval process for OWNERS / authorization changes
+
+Any PR that changes `OWNERS` or the `authorization` block of
+`.fullsend/config.yaml` must:
+
+1. Reference this governance section and state why the role membership or
+   provider list is changing.
+2. Wait for the `dispatch / Review` run to complete with an approving
+   verdict - the same rule as the merge gate above; check completion
+   alone is not approval.
+3. Carry either an approving human review (a GitHub review approval from
+   a human maintainer, not the automation bot) or the
+   `requires-manual-review` label resolved before merge (findings
+   addressed and a re-review that approves / clears it).
+
+The intent is that a self-merge can never add approvers *silently*: every
+route above runs the review agent's findings publicly on the PR, so an
+authorization change always leaves a visible review record. Be clear
+about the limit of that protection, though: the
+`requires-manual-review` route can be driven end-to-end by the PR author
+(who holds write access and both OWNERS roles), because the re-review
+that resolves the findings and clears the label is produced by the
+automation bot, not a human. In the single-maintainer model that route
+is the accepted norm - the sole maintainer cannot approve their own PR
+on GitHub - so an OWNERS change can merge with no human review of it;
+this governance guarantees visibility, not a human sign-off. A human
+sign-off on every OWNERS change would require either a second
+maintainer (the approving-human-review route) or branch protection on
+`main` that requires review approvals (see "Outstanding maintainer
+step"); with more than one maintainer, the human-review route becomes
+available and is the preferred one for these changes.
+
+### Verified semantics of the owners_file provider
+
+Checked against fullsend's documentation
+(`docs/guides/user/owners-file-authorization.md` and
+`docs/reference/config-reference.md#authorization` in
+fullsend-ai/fullsend, verified 2026-12-07):
+
+- **Fall-through**: a user not found in `OWNERS` falls through to the
+  GitHub collaborator API. The `OWNERS` header comment's claim is
+  verified correct.
+- **Raise-only**: `OWNERS` can raise a user's effective role above the
+  collaborator-API level, never lower it.
+- **Fail-open edge**: if `OWNERS` or `OWNERS_ALIASES` cannot be parsed, or
+  two alias keys differ only by case, the OWNERS check is skipped and
+  only the collaborator API decides. This is the fail-open gap flagged in
+  the PR #35 review and tracked platform-side in
+  fullsend-ai/fullsend#6072 (open at the time of writing); re-check this
+  behavior when that issue lands.
+- **Trusted ref**: `OWNERS` is read from a trusted ref so PR authors
+  cannot add themselves - `pull_request`, `pull_request_target` and
+  `pull_request_review` events use the PR's base-branch SHA; all other
+  events, including slash commands posted on a PR (`issue_comment`), use
+  the default branch. A PR therefore cannot add entries via its own
+  diff, but a merged self-authored PR still can - which is why the
+  approval process above exists.
+- **`/fs-fix-stop` exception**: `/fs-fix-stop` always checks the forge's
+  collaborator API (or PR authorship) and does not read `OWNERS`.
+- **Shape limits**: only the flat root `approvers`/`reviewers` lists are
+  read; Prow `filters:` blocks and per-directory `OWNERS` files are
+  ignored. `OWNERS_ALIASES` keys stand for their members (a GitHub login
+  equal to an alias key never matches; aliases do not nest).
+
+Ongoing validation (from issue #39): the next PR that touches `OWNERS` or
+the `.fullsend/config.yaml` authorization block references this section
+and merges only per the approval process above.

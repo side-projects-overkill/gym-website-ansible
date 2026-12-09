@@ -1,6 +1,12 @@
 # Dispatch authorization for fullsend /fs-* commands (owners_file provider).
 # Approvers get write-equivalent access; reviewers get triage-equivalent.
-# Collaborators not listed still fall through to the GitHub collaborator API.
+# Collaborators not listed still fall through to the GitHub collaborator API
+# (OWNERS can only raise a role, never lower it). If this file or
+# OWNERS_ALIASES fails to parse (or two alias keys differ only by case),
+# the OWNERS check is skipped and only the collaborator API decides.
+# /fs-fix-stop ignores this file (collaborator API / PR authorship only).
+# Changes to this file or the .fullsend/config.yaml authorization block
+# follow the governance process in docs/BRANCH_PROTECTION.md.
 approvers:
     - hybridx
 reviewers:

@@ -448,6 +448,55 @@ since a required check cannot distinguish verdicts or labels. See
 `docs/BRANCH_PROTECTION.md` for the current verified state and how to verify
 it without admin access.
 
+### Dispatch authorization (`OWNERS`) governance
+
+Two repo-level files configure fullsend `/fs-*` command authorization via
+the `owners_file` provider: the `OWNERS` file at the repo root and the
+`authorization:` key of `.fullsend/config.yaml`. Changes to either follow
+the review-gated process below (full governance record:
+`docs/BRANCH_PROTECTION.md`):
+
+- `OWNERS` - dispatch-authorization roles (see **Roles** below).
+- `.fullsend/config.yaml` - per-repo fullsend configuration; its
+  `authorization` key lists extra sources of permission for triggering
+  agents, checked before the GitHub collaborator API. This repo uses:
+
+  ```yaml
+  authorization:
+      - provider: owners_file
+  ```
+
+- **Roles**: `approvers` get write-equivalent access (every slash command
+  and custom agent); `reviewers` get triage-equivalent access
+  (`/fs-triage`, `/fs-review`, and triage/review-role custom agents). A
+  user not listed falls through to the GitHub collaborator API, and OWNERS
+  can only raise a role above the collaborator-API level - never lower it.
+- **Current model**: single maintainer (`hybridx`) holds both roles. That
+  is a deliberate single-maintainer model for a personal repo, stated here
+  so it is a decision rather than an accident. Adding a second maintainer
+  or splitting the roles follows the change process below; nothing
+  requires both roles to be held by the same person.
+- **Changing `OWNERS` or the `authorization` block is review-gated**: any
+  PR that touches `OWNERS` or the `authorization:` key of
+  `.fullsend/config.yaml` must reference this governance, wait for the
+  `dispatch / Review` run to complete with an approving verdict, and carry
+  either an approving human review (a GitHub review approval from a human
+  maintainer, not the automation bot) or the `requires-manual-review`
+  label resolved before merge. Never self-merge such a change silently: a
+  merged self-authored PR can add approvers on this public repo. Note the
+  limit of this gate, though: the `requires-manual-review` route can be
+  driven end-to-end by the PR author (findings fixed, bot re-review
+  approves and clears the label), so in the single-maintainer model that
+  route is the accepted norm - the guarantee is visibility (the review run
+  and its verdict on the PR), not a human sign-off. See
+  `docs/BRANCH_PROTECTION.md` for the full discussion.
+- **Verified semantics**: checked against fullsend's owners-file and
+  config-reference docs. The full record (collaborator-API fall-through,
+  the fail-open parse edge, trusted-ref reads, the `/fs-fix-stop`
+  exception, and shape limits) lives in the "Verified semantics of the
+  owners_file provider" section of `docs/BRANCH_PROTECTION.md` - keep it
+  updated there rather than duplicating the caveats here.
+
 ## Troubleshooting
 
 ### Can't Connect to Server
