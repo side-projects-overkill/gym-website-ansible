@@ -7,7 +7,7 @@ records the current, verified state of that gate and how to re-verify it
 without admin access. It also records the governance for the `OWNERS`
 dispatch-authorization file and the fleet-rendered fullsend configuration
 (see
-[OWNERS dispatch-authorization governance](#owners-dispatch-authorization-governance)
+[dispatch-authorization governance](#dispatch-authorization-governance)
 below), which protects the same merge path.
 
 ## Verified state
@@ -169,7 +169,7 @@ carry `requires-manual-review` at review time, none merges until the label
 is cleared (findings resolved / re-review approves) or a human approval
 review is recorded on the PR.
 
-## OWNERS dispatch-authorization governance
+## Dispatch-authorization governance
 
 `/fs-*` dispatch commands are authorized per-repo by the `owners_file`
 provider, selected by the `authorization:` key in `.fullsend/config.yaml`
@@ -198,9 +198,15 @@ the preset `preset.yaml` it points at live in that repo, not this one):
   `preset.yaml` in the fleet repo. It carries the agents and their models,
   the gateway configuration, and `allowed_remote_resources`.
 
-Both files carry "managed by 'fullsend repos' - do not edit directly;
-changes will be overwritten" headers: hand edits are lost on the next
-re-render. Per-field fallthrough when resolving the effective config:
+Both files are rendered output, so hand edits to either are lost on
+the next re-render - but only `.fullsend/config.yaml` says so
+explicitly: it carries a "managed by 'fullsend repos'... Do not edit
+this file directly; changes will be overwritten." header.
+`.fullsend/config.base.yaml` instead carries a layering-description
+header ("Shared fullsend fleet baseline. / Layered under each fleet
+repo's `.fullsend/config.yaml`...") with no do-not-edit or overwrite
+warning - do not rely on the header to spot the hazard. Per-field
+fallthrough when resolving the effective config:
 repo overlay (`.fullsend/config.yaml`) -> shared preset
 (`.fullsend/config.base.yaml`) -> compiled-in fullsend defaults.
 
@@ -223,7 +229,8 @@ posture does not bypass this repo's review gate: a change landed in the
 fleet repo only affects this repo when it is re-rendered here, and the
 re-render lands as a PR in this repo. Fleet-layer changes that affect
 this repo's effective `authorization`, `allowed_remote_resources`,
-models, or gateway must flow through a re-render PR that follows the
+models, gateway, `roles`, or `tracker.github.allowed_targets` must flow
+through a re-render PR that follows the
 approval process below - the same gate as a direct edit, one layer up.
 If the fleet repo ever gains additional maintainers or its write access
 is otherwise widened, revisit this posture and treat the fleet layer as
@@ -252,7 +259,8 @@ held by the same person.
 Any PR that changes the dispatch-authorization surface - `OWNERS`, the
 `authorization:` block of `.fullsend/config.yaml`, `.fullsend/config.base.yaml`,
 or a fleet-manifest/preset change that affects this repo's effective
-`authorization`, `allowed_remote_resources`, models, or gateway - must:
+`authorization`, `allowed_remote_resources`, models, gateway, `roles`,
+or `tracker.github.allowed_targets` - must:
 
 1. Reference this governance section and state why the role membership,
    provider list, or fleet-rendered configuration is changing.
