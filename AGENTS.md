@@ -129,6 +129,11 @@ infrastructure change, update the docs in the same commit.
   `README.md` (badges, pipeline description).
 - **Config/inventory vars added?** Document them in `inventory.yml` comments
   and `README.md` configuration section.
+- **New/changed governance, merge-gate, or CI-contract rule?** Update the CI
+  Contract section of AGENTS.md in the same commit - AGENTS.md is the
+  always-applied rules file and both agents and reviews treat it as the
+  canonical statement of merge rules; a rule that lives only in
+  README.md/docs/ is invisible to an agent reading only AGENTS.md.
 
 ### Rules
 
@@ -147,6 +152,7 @@ infrastructure change, update the docs in the same commit.
 - [ ] Makefile help text is accurate
 - [ ] New inventory vars are commented
 - [ ] docs/ entries updated if architecture changed
+- [ ] AGENTS.md CI Contract updated if a merge/governance rule changed
 
 ## Repo quick facts
 
